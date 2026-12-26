@@ -1,5 +1,5 @@
 """Baixa os feeds RSS e grava noticias.json."""
-import json, re, urllib.request, xml.etree.ElementTree as ET
+import html, json, re, urllib.request, xml.etree.ElementTree as ET
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 
@@ -32,8 +32,12 @@ def ler(xml, assunto, fonte):
             data = d.astimezone(timezone.utc).isoformat()
         except Exception:
             data = ""
+        texto = i.findtext("description") or i.findtext(f"{ATOM}summary") or ""
+        resumo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", texto)).split())
+        if len(resumo) > 280:
+            resumo = resumo[:280].rsplit(" ", 1)[0] + "…"
         if titulo and link.startswith("http"):
-            itens.append(dict(titulo=titulo, link=link, data=data, fonte=fonte, assunto=assunto))
+            itens.append(dict(titulo=titulo, link=link, data=data, fonte=fonte, assunto=assunto, resumo=resumo))
     return itens
 
 TRENDS = "https://trends.google.com/trending/rss?geo=BR"

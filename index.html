@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1fb">
 <title>Últimas notícias</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-192.png">
 <style>
 :root{color-scheme:light;--fundo:#eef1fb;--cartao:#fff;--texto:#161b33;--suave:#59617e;--linha:#dde1f2;--marca:#4338ca;--sobre:#fff;--ouro:#8a6100;--prata:#566578;--bronze:#9a4d1c}
 :root[data-tema=escuro]{color-scheme:dark;--fundo:#0f1222;--cartao:#1a1f36;--texto:#eceefb;--suave:#a3aacb;--linha:#2b3153;--marca:#a5a0ff;--sobre:#14123a;--ouro:#f2c14e;--prata:#c3cede;--bronze:#e59a66}
@@ -54,6 +56,15 @@ article.p2{--cor:var(--prata);padding-block:1.2rem}
 #ordem.quentes::before{translate:100% 0}
 #ordem button{position:relative;padding:.65rem;background:none;font-weight:600}
 #ordem button[aria-pressed=true]{color:var(--sobre)}
+dialog{width:100%;max-width:42rem;max-height:85dvh;margin:auto auto 0;padding:1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));border:0;border-radius:1.5rem 1.5rem 0 0;background:var(--cartao);color:var(--texto)}
+dialog[open]{animation:abre .3s ease-out}
+@keyframes abre{from{translate:0 100%}}
+dialog::backdrop{background:#0008}
+dialog h2{margin:.6rem 0;font-size:1.35rem;line-height:1.3}
+#fechar{float:right;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--fundo)}
+#ler{margin:1rem 0 0;padding:.8rem;text-align:center;border-radius:1rem;background:var(--marca);color:var(--sobre)}
+#ler::after{content:none}
+#ler:visited{color:var(--sobre)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -68,6 +79,13 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
   <nav id="filtros"></nav>
 </div>
 <main id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></main>
+<dialog id="previa" aria-labelledby="p-titulo">
+  <button id="fechar" type="button" aria-label="Fechar">✕</button>
+  <small id="p-info"></small>
+  <h2 id="p-titulo"></h2>
+  <p id="p-resumo"></p>
+  <a id="ler" target="_blank" rel="noopener">Ler completa</a>
+</dialog>
 <nav id="ordem"><button data-o="recentes" aria-pressed="true">🕒 Mais recentes</button><button data-o="quentes" aria-pressed="false">🔥 Mais quentes</button></nav>
 <script>
 let todas = [], assunto = "Tudo", ordem = "recentes";
@@ -92,6 +110,14 @@ function calcularCalor(){
   }
   for (const b of buscados) b.nota = b.buscas;
 }
+function abrir(n){
+  const resumo = n.resumo || todas.find(o => o.link === n.link && o.resumo)?.resumo;
+  $("p-info").textContent = [n.fonte, quando(n.data)].filter(Boolean).join(", ");
+  $("p-titulo").textContent = n.titulo;
+  $("p-resumo").textContent = resumo || "Esta notícia não veio com resumo.";
+  $("ler").href = n.link;
+  $("previa").showModal();
+}
 function mostrar(animar){
   const t = $("busca").value.toLowerCase();
   const q = ordem === "quentes";
@@ -106,7 +132,7 @@ function mostrar(animar){
   $("lista").replaceChildren(...itens.map((n, i) => {
     const art = el("article"), a = el("a", "", n.titulo), texto = el("div");
     art.style.setProperty("--i", Math.min(i, 8));
-    a.href = n.link; a.target = "_blank"; a.rel = "noopener";
+    a.href = n.link; a.onclick = e => { e.preventDefault(); abrir(n); };
     texto.append(a, el("small", "", [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`,
       q && n.procura && "em alta no Google", q && n.parecidas && `${n.parecidas} ${n.parecidas > 1 ? "manchetes parecidas" : "manchete parecida"}`].filter(Boolean).join(", ")));
     if (!q) { art.append(texto); return art; }
@@ -162,6 +188,9 @@ $("tema").onclick = () => {
   aplicarTema();
 };
 aplicarTema();
+$("fechar").onclick = () => $("previa").close();
+$("previa").onclick = e => { if (e.target === $("previa")) $("previa").close(); };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 $("busca").oninput = () => mostrar(false);
 for (const b of $("ordem").children) b.onclick = () => {
   ordem = b.dataset.o;
