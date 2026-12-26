@@ -2,34 +2,59 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1fb">
 <title>Últimas notícias</title>
 <style>
-:root{color-scheme:light dark;--fundo:#f7f9fc;--texto:#14213d;--suave:#56627a;--linha:#d5dce8;--marca:#1546c0}
-:root{--ouro:#8a6100;--prata:#566578;--bronze:#9a4d1c}
-:root[data-tema=claro]{color-scheme:light}
-:root[data-tema=escuro]{color-scheme:dark;--fundo:#101826;--texto:#e8edf6;--suave:#9aa7bd;--linha:#2a364b;--marca:#8fb0ff;--ouro:#f2c14e;--prata:#c3cede;--bronze:#e59a66}
-body{margin:0 auto;max-width:42rem;padding:1.25rem;background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif}
-h1{font:700 2.2rem/1.1 Georgia,serif;margin:.5rem 0}
-p,small{color:var(--suave)}
+:root{color-scheme:light;--fundo:#eef1fb;--cartao:#fff;--texto:#161b33;--suave:#59617e;--linha:#dde1f2;--marca:#4338ca;--sobre:#fff;--ouro:#8a6100;--prata:#566578;--bronze:#9a4d1c}
+:root[data-tema=escuro]{color-scheme:dark;--fundo:#0f1222;--cartao:#1a1f36;--texto:#eceefb;--suave:#a3aacb;--linha:#2b3153;--marca:#a5a0ff;--sobre:#14123a;--ouro:#f2c14e;--prata:#c3cede;--bronze:#e59a66}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:42rem;padding:0 1rem calc(6rem + env(safe-area-inset-bottom));background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif;transition:background .3s,color .3s}
+.topo{position:sticky;top:0;z-index:2;margin:0 -1rem;padding:calc(.7rem + env(safe-area-inset-top)) 1rem .5rem;background:color-mix(in srgb,var(--fundo) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
+#estado{margin:0;color:var(--suave);font-size:.8rem}
+button{font:inherit;color:inherit;border:0;background:var(--cartao);cursor:pointer;transition:transform .15s,background .25s,color .25s}
+button:active{transform:scale(.92)}
+#tema{width:2.7rem;height:2.7rem;border-radius:50%;font-size:1.2rem;flex:none}
+input{width:100%;margin-top:.7rem;padding:.7rem 1rem;font:inherit;color:inherit;background:var(--cartao);border:2px solid transparent;border-radius:1rem}
+input:focus{outline:0;border-color:var(--marca)}
 nav[hidden]{display:none}
-nav{position:sticky;top:0;background:var(--fundo);display:flex;gap:.5rem;overflow-x:auto;padding:.6rem 0;border-bottom:3px solid var(--texto)}
-button{font:inherit;padding:.35rem .8rem;border:1px solid var(--linha);border-radius:2rem;background:none;color:inherit;white-space:nowrap}
-button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:var(--fundo)}
-input{box-sizing:border-box;width:100%;font:inherit;margin-top:.8rem;padding:.6rem;border:1px solid var(--linha);border-radius:.4rem;background:none;color:inherit}
-article{padding:.9rem 0;border-bottom:1px solid var(--linha)}
-a{color:inherit;text-decoration:none;font:1.2rem/1.3 Georgia,serif;display:block;margin-bottom:.25rem}
-a:hover{color:var(--marca)}
+#filtros{display:flex;gap:.5rem;overflow-x:auto;padding-top:.6rem;scrollbar-width:none}
+#filtros button{padding:.4rem .9rem;border-radius:2rem;white-space:nowrap}
+#filtros button[aria-pressed=true]{background:var(--marca);color:var(--sobre)}
+#lista{padding-top:.4rem}
+article{position:relative;margin-top:.7rem;padding:1rem;background:var(--cartao);border:2px solid transparent;border-radius:1.1rem;transition:transform .2s}
+article:hover{transform:translateY(-3px)}
+article:active{transform:scale(.98)}
+.entra article{animation:sobe .45s calc(var(--i)*60ms) backwards}
+@keyframes sobe{from{opacity:0;translate:0 24px}}
+a{display:block;margin-bottom:.4rem;color:inherit;text-decoration:none;font-weight:600;font-size:1.08rem;line-height:1.35}
+a::after{content:"";position:absolute;inset:0;border-radius:inherit}
 a:visited{color:var(--suave)}
-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-article.rank{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.75rem;align-items:center}
-.pos{font:700 1.4rem/1 Georgia,serif;text-align:center;color:var(--suave)}
-article.top{--cor:var(--bronze);border:2px solid var(--cor);border-radius:.6rem;padding:.9rem .75rem;margin-top:.7rem;background:color-mix(in srgb,var(--cor) 10%,transparent)}
-article.p1{--cor:var(--ouro);padding-block:1.4rem}
-article.p2{--cor:var(--prata);padding-block:1.1rem}
-.top .pos{color:var(--cor);font-size:2rem}
-.pos span{display:block;font-size:1.8rem;margin-bottom:.2rem}
-.p1 a{font-size:1.45rem;font-weight:700}
+small{color:var(--suave)}
+article.rank{display:grid;grid-template-columns:2.8rem minmax(0,1fr);gap:.7rem;align-items:center}
+.pos{text-align:center;font-weight:800;font-size:1.25rem;color:var(--suave)}
+.pos span{display:block;font-size:1.8rem}
+article.top{--cor:var(--bronze);border-color:var(--cor);background:linear-gradient(135deg,color-mix(in srgb,var(--cor) 18%,var(--cartao)),var(--cartao) 70%)}
+article.p1{--cor:var(--ouro);padding-block:1.5rem}
+article.p2{--cor:var(--prata);padding-block:1.2rem}
+.top .pos{color:var(--cor);font-size:1.6rem}
+.p1 a{font-size:1.35rem}
+.p1 .pos span{animation:pula 2s ease-in-out infinite}
+@keyframes pula{50%{translate:0 -6px;rotate:8deg}}
+.barra{height:6px;margin-top:.55rem;border-radius:3px;background:var(--linha);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--cor,var(--marca));transform-origin:left}
+.entra .barra i{animation:enche .9s calc(var(--i)*60ms + .2s) backwards}
+@keyframes enche{from{scale:0 1}}
+.esqueleto{height:5.5rem;margin-top:.7rem;border-radius:1.1rem;background:var(--cartao);animation:pisca 1s infinite alternate}
+@keyframes pisca{to{opacity:.4}}
+#ordem{position:fixed;z-index:2;left:50%;translate:-50% 0;bottom:calc(.8rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;width:min(92%,24rem);padding:.35rem;background:var(--cartao);border:1px solid var(--linha);border-radius:2rem;box-shadow:0 8px 24px #0003}
+#ordem::before{content:"";position:absolute;top:.35rem;bottom:.35rem;left:.35rem;width:calc(50% - .35rem);border-radius:2rem;background:var(--marca);transition:translate .35s cubic-bezier(.3,1.4,.5,1)}
+#ordem.quentes::before{translate:100% 0}
+#ordem button{position:relative;padding:.65rem;background:none;font-weight:600}
+#ordem button[aria-pressed=true]{color:var(--sobre)}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 <script>
 let salvo; try { salvo = localStorage.getItem("tema"); } catch {}
@@ -37,78 +62,94 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
 </script>
 </head>
 <body>
-<header><h1>Últimas notícias</h1><button id="tema" type="button"></button></header>
-<p id="estado">Carregando…</p>
-<div id="ordem"><button data-o="recentes" aria-pressed="true">Mais recentes</button> <button data-o="quentes" aria-pressed="false">Mais quentes</button></div>
-<nav id="filtros"></nav>
-<input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
-<main id="lista"></main>
+<div class="topo">
+  <header><div><h1>Últimas notícias</h1><p id="estado">Carregando…</p></div><button id="tema" type="button"></button></header>
+  <input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
+  <nav id="filtros"></nav>
+</div>
+<main id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></main>
+<nav id="ordem"><button data-o="recentes" aria-pressed="true">🕒 Mais recentes</button><button data-o="quentes" aria-pressed="false">🔥 Mais quentes</button></nav>
 <script>
 let todas = [], assunto = "Tudo", ordem = "recentes";
 const $ = id => document.getElementById(id);
+const el = (tag, classe = "", texto = "") => Object.assign(document.createElement(tag), {className: classe, textContent: texto});
 const quando = d => {
   if (!d) return "";
   const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
   return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m/60)} h` : new Date(d).toLocaleDateString("pt-BR");
 };
-function mostrar(){
+function mostrar(animar){
   const t = $("busca").value.toLowerCase();
   const q = ordem === "quentes";
   $("filtros").hidden = q;
   // a colocação é definida antes da busca, para não mudar ao filtrar
-  const ranking = new Map(todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas).map((n,i) => [n, i+1]));
-  const itens = todas.filter(n => ("buscas" in n) === q && (q || assunto === "Tudo" || n.assunto === assunto) && n.titulo.toLowerCase().includes(t))
-    .sort((a,b) => q ? b.buscas - a.buscas : 0).slice(0,60);
-  $("lista").replaceChildren(...itens.map(n => {
-    const art = document.createElement("article"), a = document.createElement("a"), s = document.createElement("small");
-    a.href = n.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.titulo;
-    s.textContent = [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`].filter(Boolean).join(", ");
-    if (!q) { art.append(a, s); return art; }
-    const lugar = ranking.get(n), pos = document.createElement("div"), texto = document.createElement("div");
+  const quentes = todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas);
+  const itens = (q ? quentes : todas.filter(n => !("buscas" in n) && (assunto === "Tudo" || n.assunto === assunto)))
+    .filter(n => n.titulo.toLowerCase().includes(t)).slice(0,60);
+  $("lista").classList.toggle("entra", animar);
+  $("lista").replaceChildren(...itens.map((n, i) => {
+    const art = el("article"), a = el("a", "", n.titulo), texto = el("div");
+    art.style.setProperty("--i", Math.min(i, 8));
+    a.href = n.link; a.target = "_blank"; a.rel = "noopener";
+    texto.append(a, el("small", "", [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`].filter(Boolean).join(", ")));
+    if (!q) { art.append(texto); return art; }
+    const lugar = quentes.indexOf(n) + 1, pos = el("div", "pos", `${lugar}º`);
     art.className = lugar <= 3 ? `rank top p${lugar}` : "rank";
-    pos.className = "pos"; pos.textContent = `${lugar}º`;
     if (lugar <= 3) {
-      const medalha = document.createElement("span");
-      medalha.textContent = ["🥇","🥈","🥉"][lugar-1]; medalha.setAttribute("aria-hidden", "true");
+      const medalha = el("span", "", ["🥇","🥈","🥉"][lugar-1]);
+      medalha.setAttribute("aria-hidden", "true");
       pos.prepend(medalha);
     }
-    texto.append(a, s); art.append(pos, texto); return art;
+    const barra = el("div", "barra"), cheia = el("i");
+    cheia.style.width = `${100 * n.buscas / (quentes[0].buscas || 1)}%`;
+    barra.append(cheia); texto.append(barra); art.append(pos, texto);
+    return art;
   }));
   if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
 }
 function filtros(){
+  const rolagem = $("filtros").scrollLeft;
   $("filtros").replaceChildren(...["Tudo", ...new Set(todas.map(n => n.assunto).filter(Boolean))].map(x => {
-    const b = document.createElement("button");
-    b.textContent = x; b.setAttribute("aria-pressed", x === assunto);
-    b.onclick = () => { assunto = x; filtros(); mostrar(); };
+    const b = el("button", "", x);
+    b.setAttribute("aria-pressed", x === assunto);
+    b.onclick = () => { assunto = x; filtros(); scrollTo(0, 0); mostrar(true); };
     return b;
   }));
+  $("filtros").scrollLeft = rolagem;
 }
 async function carregar(){
   try {
     const r = await fetch("noticias.json?" + Date.now());
     if (!r.ok) throw 0;
+    const primeira = !todas.length;
     todas = await r.json();
     const d = new Date(r.headers.get("last-modified") || Date.now());
     $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
-    filtros(); mostrar();
-  } catch { $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório."; }
+    filtros(); mostrar(primeira);
+  } catch {
+    $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório.";
+    if (!todas.length) $("lista").replaceChildren();
+  }
 }
-function rotuloTema(){
-  $("tema").textContent = document.documentElement.dataset.tema === "escuro" ? "☀️ Tema claro" : "🌙 Tema escuro";
+function aplicarTema(){
+  const escuro = document.documentElement.dataset.tema === "escuro";
+  $("tema").textContent = escuro ? "☀️" : "🌙";
+  $("tema").setAttribute("aria-label", escuro ? "Usar tema claro" : "Usar tema escuro");
+  document.querySelector("meta[name=theme-color]").content = escuro ? "#0f1222" : "#eef1fb";
 }
 $("tema").onclick = () => {
   const raiz = document.documentElement;
   raiz.dataset.tema = raiz.dataset.tema === "escuro" ? "claro" : "escuro";
   try { localStorage.setItem("tema", raiz.dataset.tema); } catch {}
-  rotuloTema();
+  aplicarTema();
 };
-rotuloTema();
-$("busca").oninput = mostrar;
+aplicarTema();
+$("busca").oninput = () => mostrar(false);
 for (const b of $("ordem").children) b.onclick = () => {
   ordem = b.dataset.o;
+  $("ordem").classList.toggle("quentes", ordem === "quentes");
   for (const x of $("ordem").children) x.setAttribute("aria-pressed", x === b);
-  mostrar();
+  scrollTo(0, 0); mostrar(true);
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
 carregar();
