@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 noticias.py
       - run: mkdir site && cp index.html noticias.json site/
+      - run: cp manifest.json sw.js icone-*.png site/ || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
