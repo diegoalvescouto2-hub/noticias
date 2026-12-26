@@ -10,6 +10,7 @@
 body{margin:0 auto;max-width:42rem;padding:1.25rem;background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif}
 h1{font:700 2.2rem/1.1 Georgia,serif;margin:.5rem 0}
 p,small{color:var(--suave)}
+nav[hidden]{display:none}
 nav{position:sticky;top:0;background:var(--fundo);display:flex;gap:.5rem;overflow-x:auto;padding:.6rem 0;border-bottom:3px solid var(--texto)}
 button{font:inherit;padding:.35rem .8rem;border:1px solid var(--linha);border-radius:2rem;background:none;color:inherit;white-space:nowrap}
 button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:var(--fundo)}
@@ -23,11 +24,12 @@ a:visited{color:var(--suave)}
 <body>
 <h1>Últimas notícias</h1>
 <p id="estado">Carregando…</p>
+<div id="ordem"><button data-o="recentes" aria-pressed="true">Mais recentes</button> <button data-o="quentes" aria-pressed="false">Mais quentes</button></div>
 <nav id="filtros"></nav>
 <input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
 <main id="lista"></main>
 <script>
-let todas = [], assunto = "Tudo";
+let todas = [], assunto = "Tudo", ordem = "recentes";
 const $ = id => document.getElementById(id);
 const quando = d => {
   if (!d) return "";
@@ -36,17 +38,20 @@ const quando = d => {
 };
 function mostrar(){
   const t = $("busca").value.toLowerCase();
-  const itens = todas.filter(n => (assunto === "Tudo" || n.assunto === assunto) && n.titulo.toLowerCase().includes(t)).slice(0,60);
+  const q = ordem === "quentes";
+  $("filtros").hidden = q;
+  const itens = todas.filter(n => ("buscas" in n) === q && (q || assunto === "Tudo" || n.assunto === assunto) && n.titulo.toLowerCase().includes(t))
+    .sort((a,b) => q ? b.buscas - a.buscas : 0).slice(0,60);
   $("lista").replaceChildren(...itens.map(n => {
     const art = document.createElement("article"), a = document.createElement("a"), s = document.createElement("small");
     a.href = n.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.titulo;
-    s.textContent = [n.fonte, quando(n.data)].filter(Boolean).join(", ");
+    s.textContent = [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`].filter(Boolean).join(", ");
     art.append(a, s); return art;
   }));
   if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
 }
 function filtros(){
-  $("filtros").replaceChildren(...["Tudo", ...new Set(todas.map(n => n.assunto))].map(x => {
+  $("filtros").replaceChildren(...["Tudo", ...new Set(todas.map(n => n.assunto).filter(Boolean))].map(x => {
     const b = document.createElement("button");
     b.textContent = x; b.setAttribute("aria-pressed", x === assunto);
     b.onclick = () => { assunto = x; filtros(); mostrar(); };
@@ -64,6 +69,11 @@ async function carregar(){
   } catch { $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório."; }
 }
 $("busca").oninput = mostrar;
+for (const b of $("ordem").children) b.onclick = () => {
+  ordem = b.dataset.o;
+  for (const x of $("ordem").children) x.setAttribute("aria-pressed", x === b);
+  mostrar();
+};
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
 carregar();
 </script>

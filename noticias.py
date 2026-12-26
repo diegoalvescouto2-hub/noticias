@@ -1,5 +1,5 @@
 """Baixa os feeds RSS e grava noticias.json."""
-import json, urllib.request, xml.etree.ElementTree as ET
+import json, re, urllib.request, xml.etree.ElementTree as ET
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 
@@ -36,13 +36,36 @@ def ler(xml, assunto, fonte):
             itens.append(dict(titulo=titulo, link=link, data=data, fonte=fonte, assunto=assunto))
     return itens
 
+TRENDS = "https://trends.google.com/trending/rss?geo=BR"
+
+def ler_quentes(xml):
+    """Assuntos mais buscados no Google no Brasil, com uma notícia de cada."""
+    nome = lambda e: e.tag.split("}")[-1]
+    itens = []
+    for i in ET.fromstring(xml).findall(".//item"):
+        campos = {nome(e): (e.text or "").strip() for e in i.iter()}
+        titulo = campos.get("news_item_title")
+        link = campos.get("news_item_url", "")
+        buscas = int(re.sub(r"\D", "", campos.get("approx_traffic", "")) or 0)
+        try:
+            data = parsedate_to_datetime(campos.get("pubDate")).astimezone(timezone.utc).isoformat()
+        except Exception:
+            data = ""
+        if titulo and link.startswith("http"):
+            itens.append(dict(titulo=titulo, link=link, data=data, buscas=buscas,
+                              fonte=campos.get("news_item_source", ""), assunto=""))
+    return itens
+
+def baixar(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read()
+
 def main():
     todas, vistos = [], set()
     for assunto, fonte, url in FEEDS:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                itens = ler(r.read(), assunto, fonte)
+            itens = ler(baixar(url), assunto, fonte)
             print(f"{fonte} {assunto}: {len(itens)}")
         except Exception as e:
             print(f"Falhou {url}: {e}")
@@ -54,6 +77,10 @@ def main():
     if not todas:
         raise SystemExit("Nenhuma notícia baixada; o site anterior fica no ar.")
     todas.sort(key=lambda n: n["data"], reverse=True)
+    try:
+        todas += ler_quentes(baixar(TRENDS))
+    except Exception as e:
+        print(f"Falhou {TRENDS}: {e}")
     with open("noticias.json", "w", encoding="utf-8") as f:
         json.dump(todas, f, ensure_ascii=False)
 
