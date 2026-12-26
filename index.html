@@ -78,20 +78,37 @@ const quando = d => {
   const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
   return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m/60)} h` : new Date(d).toLocaleDateString("pt-BR");
 };
+const comuns = new Set("para como sobre após mais contra entre pela pelo pelos pelas diz veja saiba quando onde ainda depois antes será está pode anos brasil".split(" "));
+const palavras = t => new Set((t.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(p => p.length > 3 && !comuns.has(p)).map(p => p.slice(0,6)));
+const emComum = (a,b) => [...a].filter(p => b.has(p)).length;
+// Os feeds não informam audiência: o calor de um assunto é estimado pelas buscas no Google e por manchetes parecidas
+function calcularCalor(){
+  const buscados = todas.filter(n => "buscas" in n), noticias = todas.filter(n => !("buscas" in n));
+  for (const n of todas) n.chaves = palavras(n.titulo);
+  for (const n of noticias) {
+    n.parecidas = noticias.filter(o => o !== n && emComum(n.chaves, o.chaves) >= 3).length;
+    n.procura = Math.max(0, ...buscados.filter(b => b.link === n.link || emComum(n.chaves, b.chaves) >= 3).map(b => b.buscas));
+    n.nota = n.parecidas + (n.procura ? 5 + Math.log10(n.procura) : 0);
+  }
+  for (const b of buscados) b.nota = b.buscas;
+}
 function mostrar(animar){
   const t = $("busca").value.toLowerCase();
   const q = ordem === "quentes";
-  $("filtros").hidden = q;
   // a colocação é definida antes da busca, para não mudar ao filtrar
-  const quentes = todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas);
-  const itens = (q ? quentes : todas.filter(n => !("buscas" in n) && (assunto === "Tudo" || n.assunto === assunto)))
-    .filter(n => n.titulo.toLowerCase().includes(t)).slice(0,60);
+  const doAssunto = todas.filter(n => !("buscas" in n) && (assunto === "Tudo" || n.assunto === assunto));
+  const quentes = assunto === "Tudo"
+    ? todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas)
+    : [...doAssunto].sort((a,b) => b.nota - a.nota || b.data.localeCompare(a.data));
+  const maior = quentes[0]?.nota || 1;
+  const itens = (q ? quentes : doAssunto).filter(n => n.titulo.toLowerCase().includes(t)).slice(0,60);
   $("lista").classList.toggle("entra", animar);
   $("lista").replaceChildren(...itens.map((n, i) => {
     const art = el("article"), a = el("a", "", n.titulo), texto = el("div");
     art.style.setProperty("--i", Math.min(i, 8));
     a.href = n.link; a.target = "_blank"; a.rel = "noopener";
-    texto.append(a, el("small", "", [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`].filter(Boolean).join(", ")));
+    texto.append(a, el("small", "", [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`,
+      q && n.procura && "em alta no Google", q && n.parecidas && `${n.parecidas} ${n.parecidas > 1 ? "manchetes parecidas" : "manchete parecida"}`].filter(Boolean).join(", ")));
     if (!q) { art.append(texto); return art; }
     const lugar = quentes.indexOf(n) + 1, pos = el("div", "pos", `${lugar}º`);
     art.className = lugar <= 3 ? `rank top p${lugar}` : "rank";
@@ -101,8 +118,8 @@ function mostrar(animar){
       pos.prepend(medalha);
     }
     const barra = el("div", "barra"), cheia = el("i");
-    cheia.style.width = `${100 * n.buscas / (quentes[0].buscas || 1)}%`;
-    barra.append(cheia); texto.append(barra); art.append(pos, texto);
+    cheia.style.width = `${100 * n.nota / maior}%`;
+    barra.append(cheia); if (n.nota) texto.append(barra); art.append(pos, texto);
     return art;
   }));
   if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
@@ -123,6 +140,7 @@ async function carregar(){
     if (!r.ok) throw 0;
     const primeira = !todas.length;
     todas = await r.json();
+    calcularCalor();
     const d = new Date(r.headers.get("last-modified") || Date.now());
     $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
     filtros(); mostrar(primeira);
