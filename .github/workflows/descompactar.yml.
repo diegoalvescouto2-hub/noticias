@@ -1,0 +1,31 @@
+name: Descompactar zip
+on:
+  push:
+    paths: ["*.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  descompactar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair e salvar
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do
+            unzip -o "$z" -x ".github/*" ".git/*"
+            rm "$z"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "Atualiza o site pelo zip"; git push; }
+      - name: Publicar o site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for w in $(gh workflow list --json path --jq '.[].path' | grep '^.github/workflows/' | grep -v descompactar); do
+            gh workflow run "${w##*/}" || echo "Não consegui iniciar $w"
+          done
