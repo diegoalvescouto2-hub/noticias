@@ -6,7 +6,9 @@
 <title>Últimas notícias</title>
 <style>
 :root{color-scheme:light dark;--fundo:#f7f9fc;--texto:#14213d;--suave:#56627a;--linha:#d5dce8;--marca:#1546c0}
-@media(prefers-color-scheme:dark){:root{--fundo:#101826;--texto:#e8edf6;--suave:#9aa7bd;--linha:#2a364b;--marca:#8fb0ff}}
+:root{--ouro:#8a6100;--prata:#566578;--bronze:#9a4d1c}
+:root[data-tema=claro]{color-scheme:light}
+:root[data-tema=escuro]{color-scheme:dark;--fundo:#101826;--texto:#e8edf6;--suave:#9aa7bd;--linha:#2a364b;--marca:#8fb0ff;--ouro:#f2c14e;--prata:#c3cede;--bronze:#e59a66}
 body{margin:0 auto;max-width:42rem;padding:1.25rem;background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif}
 h1{font:700 2.2rem/1.1 Georgia,serif;margin:.5rem 0}
 p,small{color:var(--suave)}
@@ -19,10 +21,23 @@ article{padding:.9rem 0;border-bottom:1px solid var(--linha)}
 a{color:inherit;text-decoration:none;font:1.2rem/1.3 Georgia,serif;display:block;margin-bottom:.25rem}
 a:hover{color:var(--marca)}
 a:visited{color:var(--suave)}
+header{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+article.rank{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.75rem;align-items:center}
+.pos{font:700 1.4rem/1 Georgia,serif;text-align:center;color:var(--suave)}
+article.top{--cor:var(--bronze);border:2px solid var(--cor);border-radius:.6rem;padding:.9rem .75rem;margin-top:.7rem;background:color-mix(in srgb,var(--cor) 10%,transparent)}
+article.p1{--cor:var(--ouro);padding-block:1.4rem}
+article.p2{--cor:var(--prata);padding-block:1.1rem}
+.top .pos{color:var(--cor);font-size:2rem}
+.pos span{display:block;font-size:1.8rem;margin-bottom:.2rem}
+.p1 a{font-size:1.45rem;font-weight:700}
 </style>
+<script>
+let salvo; try { salvo = localStorage.getItem("tema"); } catch {}
+document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro");
+</script>
 </head>
 <body>
-<h1>Últimas notícias</h1>
+<header><h1>Últimas notícias</h1><button id="tema" type="button"></button></header>
 <p id="estado">Carregando…</p>
 <div id="ordem"><button data-o="recentes" aria-pressed="true">Mais recentes</button> <button data-o="quentes" aria-pressed="false">Mais quentes</button></div>
 <nav id="filtros"></nav>
@@ -40,13 +55,24 @@ function mostrar(){
   const t = $("busca").value.toLowerCase();
   const q = ordem === "quentes";
   $("filtros").hidden = q;
+  // a colocação é definida antes da busca, para não mudar ao filtrar
+  const ranking = new Map(todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas).map((n,i) => [n, i+1]));
   const itens = todas.filter(n => ("buscas" in n) === q && (q || assunto === "Tudo" || n.assunto === assunto) && n.titulo.toLowerCase().includes(t))
     .sort((a,b) => q ? b.buscas - a.buscas : 0).slice(0,60);
   $("lista").replaceChildren(...itens.map(n => {
     const art = document.createElement("article"), a = document.createElement("a"), s = document.createElement("small");
     a.href = n.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.titulo;
     s.textContent = [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`].filter(Boolean).join(", ");
-    art.append(a, s); return art;
+    if (!q) { art.append(a, s); return art; }
+    const lugar = ranking.get(n), pos = document.createElement("div"), texto = document.createElement("div");
+    art.className = lugar <= 3 ? `rank top p${lugar}` : "rank";
+    pos.className = "pos"; pos.textContent = `${lugar}º`;
+    if (lugar <= 3) {
+      const medalha = document.createElement("span");
+      medalha.textContent = ["🥇","🥈","🥉"][lugar-1]; medalha.setAttribute("aria-hidden", "true");
+      pos.prepend(medalha);
+    }
+    texto.append(a, s); art.append(pos, texto); return art;
   }));
   if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
 }
@@ -68,6 +94,16 @@ async function carregar(){
     filtros(); mostrar();
   } catch { $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório."; }
 }
+function rotuloTema(){
+  $("tema").textContent = document.documentElement.dataset.tema === "escuro" ? "☀️ Tema claro" : "🌙 Tema escuro";
+}
+$("tema").onclick = () => {
+  const raiz = document.documentElement;
+  raiz.dataset.tema = raiz.dataset.tema === "escuro" ? "claro" : "escuro";
+  try { localStorage.setItem("tema", raiz.dataset.tema); } catch {}
+  rotuloTema();
+};
+rotuloTema();
 $("busca").oninput = mostrar;
 for (const b of $("ordem").children) b.onclick = () => {
   ordem = b.dataset.o;
