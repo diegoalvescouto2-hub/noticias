@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Últimas notícias</title>
+<style>
+:root{color-scheme:light dark;--fundo:#f7f9fc;--texto:#14213d;--suave:#56627a;--linha:#d5dce8;--marca:#1546c0}
+@media(prefers-color-scheme:dark){:root{--fundo:#101826;--texto:#e8edf6;--suave:#9aa7bd;--linha:#2a364b;--marca:#8fb0ff}}
+body{margin:0 auto;max-width:42rem;padding:1.25rem;background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif}
+h1{font:700 2.2rem/1.1 Georgia,serif;margin:.5rem 0}
+p,small{color:var(--suave)}
+nav{position:sticky;top:0;background:var(--fundo);display:flex;gap:.5rem;overflow-x:auto;padding:.6rem 0;border-bottom:3px solid var(--texto)}
+button{font:inherit;padding:.35rem .8rem;border:1px solid var(--linha);border-radius:2rem;background:none;color:inherit;white-space:nowrap}
+button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:var(--fundo)}
+input{box-sizing:border-box;width:100%;font:inherit;margin-top:.8rem;padding:.6rem;border:1px solid var(--linha);border-radius:.4rem;background:none;color:inherit}
+article{padding:.9rem 0;border-bottom:1px solid var(--linha)}
+a{color:inherit;text-decoration:none;font:1.2rem/1.3 Georgia,serif;display:block;margin-bottom:.25rem}
+a:hover{color:var(--marca)}
+a:visited{color:var(--suave)}
+</style>
+</head>
+<body>
+<h1>Últimas notícias</h1>
+<p id="estado">Carregando…</p>
+<nav id="filtros"></nav>
+<input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
+<main id="lista"></main>
+<script>
+let todas = [], assunto = "Tudo";
+const $ = id => document.getElementById(id);
+const quando = d => {
+  if (!d) return "";
+  const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
+  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m/60)} h` : new Date(d).toLocaleDateString("pt-BR");
+};
+function mostrar(){
+  const t = $("busca").value.toLowerCase();
+  const itens = todas.filter(n => (assunto === "Tudo" || n.assunto === assunto) && n.titulo.toLowerCase().includes(t)).slice(0,60);
+  $("lista").replaceChildren(...itens.map(n => {
+    const art = document.createElement("article"), a = document.createElement("a"), s = document.createElement("small");
+    a.href = n.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.titulo;
+    s.textContent = [n.fonte, quando(n.data)].filter(Boolean).join(", ");
+    art.append(a, s); return art;
+  }));
+  if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
+}
+function filtros(){
+  $("filtros").replaceChildren(...["Tudo", ...new Set(todas.map(n => n.assunto))].map(x => {
+    const b = document.createElement("button");
+    b.textContent = x; b.setAttribute("aria-pressed", x === assunto);
+    b.onclick = () => { assunto = x; filtros(); mostrar(); };
+    return b;
+  }));
+}
+async function carregar(){
+  try {
+    const r = await fetch("noticias.json?" + Date.now());
+    if (!r.ok) throw 0;
+    todas = await r.json();
+    const d = new Date(r.headers.get("last-modified") || Date.now());
+    $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+    filtros(); mostrar();
+  } catch { $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório."; }
+}
+$("busca").oninput = mostrar;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+carregar();
+</script>
+</body>
+</html>
