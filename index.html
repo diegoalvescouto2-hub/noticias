@@ -12,7 +12,7 @@
 :root[data-tema=escuro]{color-scheme:dark;--fundo:#0f1222;--cartao:#1a1f36;--texto:#eceefb;--suave:#a3aacb;--linha:#2b3153;--marca:#a5a0ff;--sobre:#14123a;--ouro:#f2c14e;--prata:#c3cede;--bronze:#e59a66}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;max-width:42rem;padding:0 1rem calc(6rem + env(safe-area-inset-bottom));background:var(--fundo);color:var(--texto);font:1rem/1.4 system-ui,sans-serif;transition:background .3s,color .3s}
-.topo{position:sticky;top:0;z-index:2;margin:0 -1rem;padding:calc(.7rem + env(safe-area-inset-top)) 1rem .5rem;background:color-mix(in srgb,var(--fundo) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.topo{position:sticky;top:0;z-index:2;margin:0 -1rem;padding:calc(.7rem + env(safe-area-inset-top)) 1rem .5rem;background:color-mix(in srgb,var(--fundo) 100%,transparent)}
 header{display:flex;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
 #estado{margin:0;color:var(--suave);font-size:.8rem}
@@ -29,7 +29,7 @@ nav[hidden]{display:none}
 article{position:relative;margin-top:.7rem;padding:1rem;background:var(--cartao);border:2px solid transparent;border-radius:1.1rem;transition:transform .2s}
 article:hover{transform:translateY(-3px)}
 article:active{transform:scale(.98)}
-.entra article{animation:sobe .45s calc(var(--i)*60ms) backwards}
+.entra article:nth-child(-n+6){animation:sobe .45s calc(var(--i)*60ms) backwards}
 @keyframes sobe{from{opacity:0;translate:0 24px}}
 a{display:block;margin-bottom:.4rem;color:inherit;text-decoration:none;font-weight:600;font-size:1.08rem;line-height:1.35}
 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
@@ -43,12 +43,11 @@ article.p1{--cor:var(--ouro);padding-block:1.5rem}
 article.p2{--cor:var(--prata);padding-block:1.2rem}
 .top .pos{color:var(--cor);font-size:1.6rem}
 .p1 a{font-size:1.35rem}
-.p1 .pos span{animation:pula 2s ease-in-out infinite}
-@keyframes pula{50%{translate:0 -6px;rotate:8deg}}
 .barra{height:6px;margin-top:.55rem;border-radius:3px;background:var(--linha);overflow:hidden}
 .barra i{display:block;height:100%;background:var(--cor,var(--marca));transform-origin:left}
-.entra .barra i{animation:enche .9s calc(var(--i)*60ms + .2s) backwards}
+.entra article:nth-child(-n+6) .barra i{animation:enche .9s calc(var(--i)*60ms + .2s) backwards}
 @keyframes enche{from{scale:0 1}}
+#mais{display:block;width:100%;margin-top:.8rem;padding:.8rem;border-radius:1rem;font-weight:600}
 .esqueleto{height:5.5rem;margin-top:.7rem;border-radius:1.1rem;background:var(--cartao);animation:pisca 1s infinite alternate}
 @keyframes pisca{to{opacity:.4}}
 #ordem{position:fixed;z-index:2;left:50%;translate:-50% 0;bottom:calc(.8rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;width:min(92%,24rem);padding:.35rem;background:var(--cartao);border:1px solid var(--linha);border-radius:2rem;box-shadow:0 8px 24px #0003}
@@ -90,7 +89,7 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
 </dialog>
 <nav id="ordem"><button data-o="recentes" aria-pressed="true">🕒 Mais recentes</button><button data-o="quentes" aria-pressed="false">🔥 Mais quentes</button></nav>
 <script>
-let todas = [], assunto = "Tudo", ordem = "recentes";
+let todas = [], assunto = "Tudo", ordem = "recentes", limite = 15, anterior = "";
 const $ = id => document.getElementById(id);
 const el = (tag, classe = "", texto = "") => Object.assign(document.createElement(tag), {className: classe, textContent: texto});
 const quando = d => {
@@ -114,7 +113,7 @@ function calcularCalor(){
 }
 function foto(url){
   const img = el("img", "capa");
-  img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+  img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
   img.onerror = () => img.remove();
   img.src = url;
   return img;
@@ -139,8 +138,9 @@ function mostrar(animar){
     : [...doAssunto].sort((a,b) => b.nota - a.nota || b.data.localeCompare(a.data));
   const maior = quentes[0]?.nota || 1;
   const itens = (q ? quentes : doAssunto).filter(n => n.titulo.toLowerCase().includes(t)).slice(0,60);
+  if (animar) limite = 15;
   $("lista").classList.toggle("entra", animar);
-  $("lista").replaceChildren(...itens.map((n, i) => {
+  $("lista").replaceChildren(...itens.slice(0,limite).map((n, i) => {
     const art = el("article"), a = el("a", "", n.titulo), texto = el("div");
     art.style.setProperty("--i", Math.min(i, 8));
     a.href = n.link; a.onclick = e => { e.preventDefault(); abrir(n); };
@@ -161,6 +161,12 @@ function mostrar(animar){
     return art;
   }));
   if (!itens.length) $("lista").textContent = "Nenhuma notícia encontrada.";
+  if (itens.length > limite) {
+    const mais = el("button", "", "Ver mais notícias");
+    mais.id = "mais";
+    mais.onclick = () => { limite += 15; mostrar(false); };
+    $("lista").append(mais);
+  }
 }
 function filtros(){
   const rolagem = $("filtros").scrollLeft;
@@ -172,19 +178,30 @@ function filtros(){
   }));
   $("filtros").scrollLeft = rolagem;
 }
+// só redesenha quando as notícias mudaram
+async function usar(r){
+  const texto = await r.text();
+  const d = new Date(r.headers.get("last-modified") || Date.now());
+  $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+  if (texto === anterior) return;
+  const primeira = !anterior;
+  todas = JSON.parse(texto); anterior = texto;
+  calcularCalor(); filtros(); mostrar(primeira);
+}
 async function carregar(){
   try {
+    // na abertura, mostra logo a cópia guardada enquanto busca a nova
+    if (!anterior && window.caches) {
+      const copia = await caches.match(new URL("noticias.json", location.href).href);
+      if (copia) await usar(copia);
+    }
     const r = await fetch("noticias.json?" + Date.now());
     if (!r.ok) throw 0;
-    const primeira = !todas.length;
-    todas = await r.json();
-    calcularCalor();
-    const d = new Date(r.headers.get("last-modified") || Date.now());
-    $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
-    filtros(); mostrar(primeira);
+    await usar(r);
   } catch {
+    if (todas.length) return;
     $("estado").textContent = "Não consegui carregar as notícias. Confira a aba Actions do repositório.";
-    if (!todas.length) $("lista").replaceChildren();
+    $("lista").replaceChildren();
   }
 }
 function aplicarTema(){
@@ -212,6 +229,8 @@ for (const b of $("ordem").children) b.onclick = () => {
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
 carregar();
+// com o app aberto, procura novidades a cada 2 minutos
+setInterval(() => { if (!document.hidden && !$("previa").open) carregar(); }, 120000);
 </script>
 </body>
 </html>
