@@ -14,6 +14,18 @@ FEEDS = [
 ]
 ATOM = "{http://www.w3.org/2005/Atom}"
 
+def achar_imagem(item):
+    """Foto da notícia: tags de mídia do feed ou a primeira <img> do texto."""
+    for e in item.iter():
+        url, tipo = e.get("url", ""), e.get("type", "") + e.get("medium", "")
+        if e.tag.split("}")[-1] in ("content", "thumbnail", "enclosure") and url.startswith("https") and "video" not in tipo and "audio" not in tipo:
+            return url
+    for e in item.iter():
+        m = re.search(r"""<img[^>]+src=["'](https://[^"']+)""", e.text or "")
+        if m:
+            return html.unescape(m.group(1))
+    return ""
+
 def ler(xml, assunto, fonte):
     raiz = ET.fromstring(xml)
     itens = []
@@ -37,7 +49,7 @@ def ler(xml, assunto, fonte):
         if len(resumo) > 280:
             resumo = resumo[:280].rsplit(" ", 1)[0] + "…"
         if titulo and link.startswith("http"):
-            itens.append(dict(titulo=titulo, link=link, data=data, fonte=fonte, assunto=assunto, resumo=resumo))
+            itens.append(dict(titulo=titulo, link=link, data=data, fonte=fonte, assunto=assunto, resumo=resumo, imagem=achar_imagem(i)))
     return itens
 
 TRENDS = "https://trends.google.com/trending/rss?geo=BR"
@@ -57,7 +69,8 @@ def ler_quentes(xml):
             data = ""
         if titulo and link.startswith("http"):
             itens.append(dict(titulo=titulo, link=link, data=data, buscas=buscas,
-                              fonte=campos.get("news_item_source", ""), assunto=""))
+                              fonte=campos.get("news_item_source", ""), assunto="",
+                              imagem=campos.get("news_item_picture") or campos.get("picture") or ""))
     return itens
 
 def baixar(url):
