@@ -25,6 +25,11 @@ nav[hidden]{display:none}
 #filtros{display:flex;gap:.5rem;overflow-x:auto;padding-top:.6rem;scrollbar-width:none}
 #filtros button{padding:.4rem .9rem;border-radius:2rem;white-space:nowrap}
 #filtros button[aria-pressed=true]{background:var(--marca);color:var(--sobre)}
+#momento{margin-top:.6rem}
+#momento h2{margin:0 0 .4rem;font-size:1rem}
+#momento div{display:flex;flex-wrap:wrap;gap:.4rem}
+#momento button{padding:.45rem .8rem;border:1px solid var(--linha);border-radius:.7rem;text-align:left}
+#momento button.fixo{border-color:var(--marca);font-weight:600}
 #lista{padding-top:.4rem}
 article{position:relative;margin-top:.7rem;padding:1rem;background:var(--cartao);border:2px solid transparent;border-radius:1.1rem;transition:transform .2s}
 article:hover{transform:translateY(-3px)}
@@ -78,6 +83,7 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
   <input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
   <nav id="filtros"></nav>
 </div>
+<section id="momento" hidden aria-labelledby="m-titulo"><h2 id="m-titulo">Assuntos do momento</h2><div></div></section>
 <main id="lista"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></main>
 <dialog id="previa" aria-labelledby="p-titulo">
   <button id="fechar" type="button" aria-label="Fechar">✕</button>
@@ -89,7 +95,7 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
 </dialog>
 <nav id="ordem"><button data-o="recentes" aria-pressed="true">🕒 Mais recentes</button><button data-o="quentes" aria-pressed="false">🔥 Mais quentes</button></nav>
 <script>
-let todas = [], assunto = "Tudo", ordem = "recentes", limite = 15, anterior = "";
+let temas = [], todas = [], assunto = "Tudo", ordem = "recentes", limite = 15, anterior = "";
 const $ = id => document.getElementById(id);
 const el = (tag, classe = "", texto = "") => Object.assign(document.createElement(tag), {className: classe, textContent: texto});
 const quando = d => {
@@ -118,7 +124,26 @@ function foto(url){
   img.src = url;
   return img;
 }
+function mostrarTemas(){
+  const caixa = $("momento");
+  caixa.hidden = !temas.length || assunto !== "Tudo" || !!$("busca").value;
+  caixa.lastElementChild.replaceChildren(...temas.map(n => {
+    const b = el("button", n.fixo ? "fixo" : "", (n.fixo ? "📌 " : "") + n.titulo);
+    b.type = "button"; b.onclick = () => abrirTema(n);
+    return b;
+  }));
+}
+function abrirTema(n){
+  $("p-foto").replaceChildren();
+  $("p-info").textContent = n.fixo ? "Assunto fixado" : `${n.buscas.toLocaleString("pt-BR")}+ buscas no Google`;
+  $("p-titulo").textContent = n.titulo;
+  $("p-resumo").textContent = n.resumo || "Ainda não há uma notícia específica sobre este assunto.";
+  $("ler").href = "https://www.google.com/search?q=" + encodeURIComponent(n.titulo);
+  $("ler").textContent = "Pesquisar no Google";
+  $("previa").showModal();
+}
 function abrir(n){
+  $("ler").textContent = "Ler completa";
   const imagem = n.imagem || todas.find(o => o.link === n.link && o.imagem)?.imagem;
   $("p-foto").replaceChildren(...(imagem ? [foto(imagem)] : []));
   const resumo = n.resumo || todas.find(o => o.link === n.link && o.resumo)?.resumo;
@@ -129,6 +154,7 @@ function abrir(n){
   $("previa").showModal();
 }
 function mostrar(animar){
+  mostrarTemas();
   const t = $("busca").value.toLowerCase();
   const q = ordem === "quentes";
   // a colocação é definida antes da busca, para não mudar ao filtrar
@@ -185,7 +211,8 @@ async function usar(r){
   $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
   if (texto === anterior) return;
   const primeira = !anterior;
-  todas = JSON.parse(texto); anterior = texto;
+  const dados = JSON.parse(texto);
+  temas = dados.filter(n => n.tema); todas = dados.filter(n => !n.tema); anterior = texto;
   calcularCalor(); filtros(); mostrar(primeira);
 }
 async function carregar(){

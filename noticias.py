@@ -1,6 +1,6 @@
 """Baixa os feeds RSS e grava noticias.json."""
 import html, json, re, urllib.request, xml.etree.ElementTree as ET
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 # (assunto, fonte, endereço) - edite à vontade
@@ -12,6 +12,28 @@ FEEDS = [
     ("Tecnologia", "G1", "https://g1.globo.com/rss/g1/tecnologia/"),
     ("Esportes", "ge", "https://ge.globo.com/rss/ge/"),
 ]
+# Assuntos que você quer fixar, mesmo sem notícia - edite à vontade.
+# "ate" é o último dia em que aparece (AAAA-MM-DD); "" não vence. Exemplo (tire o # para usar):
+FIXOS = [
+    # {"titulo": "Calor no verão", "resumo": "Beba água e evite o sol forte.", "ate": "2027-03-20"},
+]
+
+def ler_temas(xml):
+    """Fixos primeiro, depois os termos mais buscados (com ou sem notícia)."""
+    hoje = (datetime.now(timezone.utc) - timedelta(hours=3)).date().isoformat()
+    temas = [dict(tema=True, fixo=True, titulo=t["titulo"], resumo=t.get("resumo", ""))
+             for t in FIXOS if not t.get("ate") or t["ate"] >= hoje]
+    achados = []
+    for i in (ET.fromstring(xml).findall(".//item") if xml else []):
+        campos = {e.tag.split("}")[-1]: (e.text or "").strip() for e in i.iter()}
+        termo = (i.findtext("title") or "").strip()
+        if termo:
+            achados.append(dict(tema=True, titulo=termo[0].upper() + termo[1:],
+                                buscas=int(re.sub(r"\D", "", campos.get("approx_traffic", "")) or 0),
+                                resumo=campos.get("news_item_title", "")))
+    achados.sort(key=lambda t: t["buscas"], reverse=True)
+    return temas + achados[:8]
+
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 def achar_imagem(item):
@@ -39,7 +61,6 @@ def ler(xml, assunto, fonte):
             try:
                 d = parsedate_to_datetime(data)
             except ValueError:
-                from datetime import datetime
                 d = datetime.fromisoformat(data.strip().replace("Z", "+00:00"))
             data = d.astimezone(timezone.utc).isoformat()
         except Exception:
@@ -94,10 +115,14 @@ def main():
     if not todas:
         raise SystemExit("Nenhuma notícia baixada; o site anterior fica no ar.")
     todas.sort(key=lambda n: n["data"], reverse=True)
+    tendencias = None
     try:
-        todas += ler_quentes(baixar(TRENDS))
+        tendencias = baixar(TRENDS)
+        todas += ler_quentes(tendencias)
     except Exception as e:
         print(f"Falhou {TRENDS}: {e}")
+        tendencias = None
+    todas += ler_temas(tendencias)
     with open("noticias.json", "w", encoding="utf-8") as f:
         json.dump(todas, f, ensure_ascii=False)
 
