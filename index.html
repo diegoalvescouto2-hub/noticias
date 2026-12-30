@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1fb">
-<title>Últimas notícias</title>
+<title>Notícias para decidir</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-192.png">
 <style>
@@ -15,6 +15,7 @@ body{margin:0 auto;max-width:42rem;padding:0 1rem calc(6rem + env(safe-area-inse
 .topo{position:sticky;top:0;z-index:2;margin:0 -1rem;padding:calc(.7rem + env(safe-area-inset-top)) 1rem .5rem;background:color-mix(in srgb,var(--fundo) 100%,transparent)}
 header{display:flex;align-items:center;justify-content:space-between}
 h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
+#p-decisao{font-weight:600;color:var(--marca)}
 #estado{margin:0;color:var(--suave);font-size:.8rem}
 button{font:inherit;color:inherit;border:0;background:var(--cartao);cursor:pointer;transition:transform .15s,background .25s,color .25s}
 button:active{transform:scale(.92)}
@@ -79,7 +80,7 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
 </head>
 <body>
 <div class="topo">
-  <header><div><h1>Últimas notícias</h1><p id="estado">Carregando…</p></div><button id="tema" type="button"></button></header>
+  <header><div><h1>Notícias para decidir</h1><p id="estado">Carregando…</p></div><button id="tema" type="button"></button></header>
   <input id="busca" type="search" placeholder="Buscar nos títulos" aria-label="Buscar nos títulos">
   <nav id="filtros"></nav>
 </div>
@@ -88,6 +89,7 @@ document.documentElement.dataset.tema = salvo || (matchMedia("(prefers-color-sch
 <dialog id="previa" aria-labelledby="p-titulo">
   <button id="fechar" type="button" aria-label="Fechar">✕</button>
   <div id="p-foto" style="clear:both"></div>
+  <p id="p-decisao"></p>
   <small id="p-info"></small>
   <h2 id="p-titulo"></h2>
   <p id="p-resumo"></p>
@@ -133,7 +135,16 @@ function mostrarTemas(){
     return b;
   }));
 }
+const AJUDA = {
+  "Investimentos": "comprar, manter ou vender ativos",
+  "Juros e renda fixa": "onde guardar e se vale travar uma taxa",
+  "Dólar": "quando comprar dólar",
+  "Preços e aluguel": "orçamento, proteção da inflação e contrato de aluguel",
+  "Dívidas e crédito": "quitar dívida, pegar empréstimo ou financiar",
+  "Emprego e renda": "o tamanho da reserva e do orçamento"
+};
 function abrirTema(n){
+  $("p-decisao").textContent = "";
   $("p-foto").replaceChildren();
   $("p-info").textContent = n.fixo ? "Assunto fixado" : `${n.buscas.toLocaleString("pt-BR")}+ buscas no Google`;
   $("p-titulo").textContent = n.titulo;
@@ -143,6 +154,8 @@ function abrirTema(n){
   $("previa").showModal();
 }
 function abrir(n){
+  const ajuda = AJUDA[n.assunto || todas.find(o => o.link === n.link && o.assunto)?.assunto];
+  $("p-decisao").textContent = ajuda ? `Ajuda a decidir: ${ajuda}.` : "";
   $("ler").textContent = "Ler completa";
   const imagem = n.imagem || todas.find(o => o.link === n.link && o.imagem)?.imagem;
   $("p-foto").replaceChildren(...(imagem ? [foto(imagem)] : []));
@@ -159,9 +172,7 @@ function mostrar(animar){
   const q = ordem === "quentes";
   // a colocação é definida antes da busca, para não mudar ao filtrar
   const doAssunto = todas.filter(n => !("buscas" in n) && (assunto === "Tudo" || n.assunto === assunto));
-  const quentes = assunto === "Tudo"
-    ? todas.filter(n => "buscas" in n).sort((a,b) => b.buscas - a.buscas)
-    : [...doAssunto].sort((a,b) => b.nota - a.nota || b.data.localeCompare(a.data));
+  const quentes = [...doAssunto].sort((a,b) => b.nota - a.nota || b.data.localeCompare(a.data));
   const maior = quentes[0]?.nota || 1;
   const itens = (q ? quentes : doAssunto).filter(n => n.titulo.toLowerCase().includes(t)).slice(0,60);
   if (animar) limite = 15;
@@ -170,7 +181,7 @@ function mostrar(animar){
     const art = el("article"), a = el("a", "", n.titulo), texto = el("div");
     art.style.setProperty("--i", Math.min(i, 8));
     a.href = n.link; a.onclick = e => { e.preventDefault(); abrir(n); };
-    texto.append(a, el("small", "", [n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`,
+    texto.append(a, el("small", "", [assunto === "Tudo" && n.assunto, n.fonte, quando(n.data), n.buscas && `${n.buscas.toLocaleString("pt-BR")}+ buscas`,
       q && n.procura && "em alta no Google", q && n.parecidas && `${n.parecidas} ${n.parecidas > 1 ? "manchetes parecidas" : "manchete parecida"}`].filter(Boolean).join(", ")));
     if (n.imagem) texto.prepend(foto(n.imagem));
     if (!q) { art.append(texto); return art; }
@@ -196,7 +207,7 @@ function mostrar(animar){
 }
 function filtros(){
   const rolagem = $("filtros").scrollLeft;
-  $("filtros").replaceChildren(...["Tudo", ...new Set(todas.map(n => n.assunto).filter(Boolean))].map(x => {
+  $("filtros").replaceChildren(...["Tudo", ...Object.keys(AJUDA).filter(a => todas.some(n => n.assunto === a))].map(x => {
     const b = el("button", "", x);
     b.setAttribute("aria-pressed", x === assunto);
     b.onclick = () => { assunto = x; filtros(); scrollTo(0, 0); mostrar(true); };
@@ -211,7 +222,8 @@ async function usar(r){
   $("estado").textContent = "Atualizado em " + d.toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
   if (texto === anterior) return;
   const primeira = !anterior;
-  const dados = JSON.parse(texto);
+  // descarta o que não apoia decisão (inclusive de uma cópia antiga guardada)
+  const dados = JSON.parse(texto).filter(n => n.tema || "buscas" in n || n.assunto in AJUDA);
   temas = dados.filter(n => n.tema); todas = dados.filter(n => !n.tema); anterior = texto;
   calcularCalor(); filtros(); mostrar(primeira);
 }
